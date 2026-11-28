@@ -1,7 +1,8 @@
-"""02.00B: check which Python runs this project.
-Complete this file using materials/02.00B-steps.md; use the shared fde-zero-to-hero/.venv.
-"""
+"""02.00B: check which Python runs this project."""
 
-# * Built in: import sys to read the running interpreter's details.
+# * Built in: sys describes the interpreter running this file; no installation needed.
+import sys
 
-# * Print the Python version, executable path, and whether a virtual environment is active.
+print("Python:", sys.version.split()[0])
+print("Interpreter:", sys.executable)
+print("Virtual environment:", sys.prefix != sys.base_prefix)
