@@ -1,6 +1,6 @@
 # Purpose: define this lecture's local PostgreSQL container and how to run it.
 # Compose records its image, connection settings, port, persistent volume, and readiness check.
-# Start from this folder with `docker compose up -d --wait`; Python and React run separately.
+# Start it from this folder with `docker compose up -d --wait`.
 name: northstar-02-01
 services:
   db:

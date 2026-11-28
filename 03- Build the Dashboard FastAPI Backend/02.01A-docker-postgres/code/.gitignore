@@ -1,10 +1,4 @@
+# Local settings: copy .env.example to .env (it stays out of Git).
 .env
 .env.*
 !.env.example
-.venv/
-node_modules/
-dist/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.DS_Store
