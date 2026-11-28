@@ -8,10 +8,11 @@ __pycache__/
 node_modules/
 dist/
 
-# Lecture settings: each lecture's code/.env is committed (local classroom values only).
+# Settings: lecture code/.env files and northstar-code/.env are committed (local classroom values only).
 # Never put a real API key or password into a committed .env; use a placeholder.
 .env
 !**/code/.env
+!northstar-code/.env
 
 # Recordings and editing projects stay out of the code repository
 *.tscproj

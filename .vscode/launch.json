@@ -15,20 +15,10 @@
       "type": "debugpy",
       "request": "launch",
       "module": "uvicorn",
-      "cwd": "${workspaceFolder}/${input:lessonBackend}",
+      "cwd": "${workspaceFolder}/northstar-code/backend",
       "args": ["app.main:app", "--host", "127.0.0.1", "--port", "8000"],
       "console": "integratedTerminal",
       "justMyCode": true
-    }
-  ],
-  "inputs": [
-    {
-      "id": "lessonBackend",
-      "type": "pickString",
-      "description": "Choose the lesson API to debug. All use the shared .venv.",
-      "options": [
-        { "label": "02.01A-docker-postgres", "value": "03- Build the Dashboard FastAPI Backend/02.01A-docker-postgres/code/backend" }
-      ]
     }
   ]
 }

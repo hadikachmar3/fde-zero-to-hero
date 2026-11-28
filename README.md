@@ -56,11 +56,17 @@ fde-zero-to-hero/
 ├── pyproject.toml       ← the course's Python packages
 ├── uv.lock              ← exact versions
 ├── .vscode/             ← interpreter and debugger settings
+├── northstar-code/      ← THE APP: grows lecture by lecture
+│   ├── compose.yaml     ← PostgreSQL container (starts with Docker Desktop)
+│   ├── .env             ← local settings
+│   └── backend/         ← FastAPI
 └── 03- Build the Dashboard FastAPI Backend/
     └── <lecture>/
-        ├── README.md    ← what the lecture builds and how to run it
-        ├── code/        ← the lecture's code
+        ├── README.md    ← what the lecture covers
+        ├── code/        ← only for small standalone examples (setup lectures)
         └── diagrams/    ← the lecture's diagrams (PNG)
 ```
+
+The app's code is not copied per lecture: use the lecture tags to see it at the end of any lecture.
 
 Works on Windows and macOS.

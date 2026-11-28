@@ -1,0 +1,29 @@
+# Purpose: the app's PostgreSQL container, next to the code that uses it.
+# Compose records its image, connection settings, port, persistent volume, and readiness check.
+# Start it once from this folder with `docker compose up -d --wait`; it then starts with Docker Desktop.
+name: northstar
+services:
+  db:
+    # PostgreSQL 18.7: the course stays on major version 18 (the AI section's pgvector image is pg18).
+    image: postgres:18.7
+    # Start again by itself whenever Docker Desktop starts, unless you stopped it yourself.
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Missing in .env next to compose.yaml}
+      POSTGRES_USER: ${POSTGRES_USER:?Missing in .env next to compose.yaml}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Missing in .env next to compose.yaml}
+    # Bind to localhost; 55432 avoids the usual local PostgreSQL port.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    # Keep database files when the container is stopped or recreated.
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  postgres_data:

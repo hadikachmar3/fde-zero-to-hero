@@ -1,0 +1,25 @@
+"""Run application tasks: load settings, read data, and return response models."""
+
+# Python logging reports a failed connection without exposing credentials.
+import logging
+
+# Psycopg reports database failures.
+import psycopg
+
+# Local modules provide settings, database reads, and the API response models.
+from app.config import get_settings
+from app.db import check_database
+
+logger = logging.getLogger(__name__)
+
+
+def can_query_database() -> bool:
+    """Return whether PostgreSQL accepts our connection and SELECT 1 query."""
+    try:
+        check_database(get_settings())
+    # Only database errors mean "unavailable". A broken .env is a different problem: let it show.
+    except psycopg.Error:
+        # Keep connection details out of HTTP responses and logs.
+        logger.warning("Database connection check failed")
+        return False
+    return True
