@@ -7,6 +7,7 @@ The app we build in the course. It grows lecture by lecture in this one folder; 
 | `compose.yaml` | The PostgreSQL container (port `127.0.0.1:55432`, data volume, health check). It restarts by itself with Docker Desktop. |
 | `.env` | Local classroom settings, read by Compose and by the backend. |
 | `backend/app/` | The FastAPI backend. |
+| `postman/` | The Postman collection: **Import** it in Postman to get every request with its checks. |
 
 ## Start the database once (from this folder)
 
