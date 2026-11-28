@@ -32,13 +32,18 @@ git tag
 ```
 
 ```sh
-# Start from the end of lecture 02.01A on your own branch.
-git switch -c my-work lecture-02.01A
+# First time: create a branch at the end of lecture 02.01A.
+git switch -c my-02.01A lecture-02.01A
 ```
 
 ```sh
 # Back to the latest version.
 git switch main
+```
+
+```sh
+# Later: return to your branch. No -c, because it already exists.
+git switch my-02.01A
 ```
 
 No Git? Download a lecture as a zip: `https://github.com/hadikachmar3/fde-zero-to-hero/archive/refs/tags/lecture-02.01A.zip`, replacing the lecture number.
