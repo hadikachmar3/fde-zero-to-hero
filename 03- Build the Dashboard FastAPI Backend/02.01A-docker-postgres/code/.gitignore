@@ -1,4 +1,0 @@
-# Local settings: copy .env.example to .env (it stays out of Git).
-.env
-.env.*
-!.env.example
