@@ -7,9 +7,9 @@ services:
     # Pin the exact image so future lecture runs use the same PostgreSQL build.
     image: postgres@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:?Copy .env.example to .env}
-      POSTGRES_USER: ${POSTGRES_USER:?Copy .env.example to .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Missing in .env next to compose.yaml}
+      POSTGRES_USER: ${POSTGRES_USER:?Missing in .env next to compose.yaml}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Missing in .env next to compose.yaml}
     # Bind to localhost; 55432 avoids the usual local PostgreSQL port.
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
