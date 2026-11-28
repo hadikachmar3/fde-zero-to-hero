@@ -1,0 +1,32 @@
+# Python environment and caches (each student creates .venv with `uv sync --locked`)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Frontend packages and builds
+node_modules/
+dist/
+
+# Local secrets: copy .env.example to .env instead
+.env
+
+# Recordings and editing projects stay out of the code repository
+*.tscproj
+*.trec
+*.mp4
+*.mov
+*.wav
+*.mp3
+
+# Instructor-only folders
+_archive/
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Diagram presentation pages stay local; students get the PNG diagrams only
+**/materials/html/
+/materials/
