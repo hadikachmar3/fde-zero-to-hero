@@ -1,0 +1,15 @@
+/* Purpose: load Tailwind and set the page defaults shared by the React components. */
+/* Tailwind generates component styles from the utility classes in TSX files. */
+@import "tailwindcss";
+
+/* Shared page defaults; component-specific styling stays beside its markup. */
+@layer base {
+  /* * Show a pointer for clickable buttons; keep disabled cursor styles. */
+  button:enabled {
+    cursor: pointer;
+  }
+
+  body {
+    @apply bg-slate-50 font-sans text-slate-900;
+  }
+}
