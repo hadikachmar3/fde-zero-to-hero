@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 # Pydantic: Field constrains the port and SecretStr masks the password.
-from pydantic import Field, SecretStr
+from pydantic import AwareDatetime, Field, SecretStr
 # pydantic-settings: BaseSettings reads environment/.env values; SettingsConfigDict configures that
 # loading.
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,6 +20,8 @@ class Settings(BaseSettings):
         env_file=Path(__file__).resolve().parents[2] / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
+
+        env_ignore_empty=True,
     )
 
     postgres_host: str = "127.0.0.1"
@@ -29,6 +31,7 @@ class Settings(BaseSettings):
     # SecretStr masks the value in representations; reveal it only for the driver.
     postgres_password: SecretStr
 
+    demo_evaluated_at: AwareDatetime | None = None
 
 # Reuse loaded settings; restart Python after changing .env.
 @lru_cache

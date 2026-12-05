@@ -1,24 +1,32 @@
 """Connect HTTP methods and URLs to the application's Python functions.
 Define request parameters and responses here; delegate application work to services.py."""
 
-# FastAPI: APIRouter groups endpoints.
-from fastapi import APIRouter
+# Python: Annotated attaches a validation rule to a parameter's type.
+from typing import Annotated
+
+# Psycopg reports database failures.
+import psycopg
+# FastAPI: APIRouter groups endpoints; HTTPException returns an error status;
+# Path validates a value taken from the URL.
+from fastapi import APIRouter, HTTPException, Path
 # FastAPI response helper: JSONResponse sends JSON with an explicit HTTP status and headers.
 from fastapi.responses import JSONResponse
 
 # Local application modules: import the actual app/service objects used by this file.
 from app import services
 # Local schemas.py: import the public response models and their allowed field values.
-from app.schemas import HealthResponse
+from app.schemas import HealthResponse, InvestigationResponse
 
 # * The prefix combines with "/health" below to make the full URL /api/health.
-router = APIRouter(prefix="/api", tags=["Environment"])
+router = APIRouter(prefix="/api")
 
 
 # GET is the request method. response_model documents and checks successful responses.
 # The responses entry also documents the shape returned when the database fails.
 @router.get(
     "/health",
+    # tags group the endpoints in Swagger.
+    tags=["Environment"],
     response_model=HealthResponse,
     responses={503: {"model": HealthResponse}},
 )
@@ -31,3 +39,28 @@ def health() -> HealthResponse | JSONResponse:
     result = HealthResponse(status="not_ready", database="unavailable")
     # model_dump converts the validated model to a dictionary for JSONResponse.
     return JSONResponse(status_code=503, content=result.model_dump())
+
+
+# {order_id} and {line_no} are taken from the URL, e.g. /api/v1/orders/1058/lines/1/investigation.
+@router.get(
+    "/v1/orders/{order_id}/lines/{line_no}/investigation",
+    tags=["Investigation"],
+    response_model=InvestigationResponse,
+    responses={404: {"description": "No matching open line"},
+               503: {"description": "Investigation data unavailable"}},
+)
+def investigate(
+    order_id: str,
+    # Path(ge=1): line numbers start at 1; FastAPI answers 422 for 0 or text.
+    line_no: Annotated[int, Path(ge=1)],
+) -> InvestigationResponse:
+    """Return the finding for one open order line."""
+    try:
+        result = services.investigate_order_line(order_id, line_no)
+    except psycopg.Error:
+        # A safe message instead of database connection details.
+        raise HTTPException(503, detail="Investigation data is unavailable.") from None
+
+    if result is None:
+        raise HTTPException(404, detail="Open order line not found.")
+    return result

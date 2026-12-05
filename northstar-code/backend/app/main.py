@@ -17,8 +17,8 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(messag
 
 app = FastAPI(
     title="Northstar API",
-    version="02.02",
-    description="First API: one health check that queries PostgreSQL.",
+    version="02.10",
+    description="Investigate one open order line: is there enough stock?",
     # Turn off FastAPI's light /docs page; add_dark_docs serves a dark one instead.
     docs_url=None,
 )
