@@ -2,31 +2,29 @@
 Define request parameters and responses here; delegate application work to services.py."""
 
 # Python: Annotated attaches a validation rule to a parameter's type.
-from typing import Annotated
+from typing import Annotated, Literal
 
 # Psycopg reports database failures.
 import psycopg
 # FastAPI: APIRouter groups endpoints; HTTPException returns an error status;
-# Path validates a value taken from the URL.
-from fastapi import APIRouter, HTTPException, Path
+# Path validates a value taken from the URL; Query validates ?limit=…&offset=….
+from fastapi import APIRouter, HTTPException, Path, Query
 # FastAPI response helper: JSONResponse sends JSON with an explicit HTTP status and headers.
 from fastapi.responses import JSONResponse
 
 # Local application modules: import the actual app/service objects used by this file.
 from app import services
 # Local schemas.py: import the public response models and their allowed field values.
-from app.schemas import HealthResponse, InvestigationResponse
+from app.schemas import HealthResponse, InvestigationResponse, OrderLineListResponse
 
 # * The prefix combines with "/health" below to make the full URL /api/health.
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", tags=["Environment"])
 
 
 # GET is the request method. response_model documents and checks successful responses.
 # The responses entry also documents the shape returned when the database fails.
 @router.get(
     "/health",
-    # tags group the endpoints in Swagger.
-    tags=["Environment"],
     response_model=HealthResponse,
     responses={503: {"model": HealthResponse}},
 )
@@ -41,7 +39,7 @@ def health() -> HealthResponse | JSONResponse:
     return JSONResponse(status_code=503, content=result.model_dump())
 
 
-# {order_id} and {line_no} are taken from the URL, e.g. /api/v1/orders/1058/lines/1/investigation.
+# * {order_id} and {line_no} are taken from the URL, e.g. /api/v1/orders/1058/lines/1/investigation.
 @router.get(
     "/v1/orders/{order_id}/lines/{line_no}/investigation",
     tags=["Investigation"],
@@ -64,3 +62,24 @@ def investigate(
     if result is None:
         raise HTTPException(404, detail="Open order line not found.")
     return result
+
+# Query parameters: /api/v1/order-lines?status=open&limit=5&offset=0
+@router.get(
+    "/v1/order-lines",
+    tags=["Orders"],
+    response_model=OrderLineListResponse,
+    responses={503: {"description": "Order data unavailable"}},
+)
+def list_order_lines(
+    # # This pilot supports open orders only; any other value gets 422.
+    # status: Literal["open"] = "open",
+    # Page size: 1 to 100, default 50.
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    # Lines to skip: 0 or more.
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> OrderLineListResponse:
+    """Return one page of open lines with their findings."""
+    try:
+        return services.list_open_order_lines(limit, offset)
+    except psycopg.Error:
+        raise HTTPException(503, detail="Order data is unavailable.") from None

@@ -12,14 +12,13 @@ import psycopg
 
 # Local modules provide settings, database reads, and the API response models.
 from app.config import get_settings
-from app.db import check_database, fetch_order_line
-from app.schemas import InvestigationResponse
+from app.db import check_database, fetch_open_order_lines, fetch_order_line
+from app.schemas import InvestigationResponse, OrderLineListResponse
 
 logger = logging.getLogger(__name__)
 
 # The customer's rule in our scenario: stock older than 30 minutes needs review.
 STALE_AFTER = timedelta(minutes=30)
-
 
 def can_query_database() -> bool:
     """Return whether PostgreSQL accepts our connection and SELECT 1 query."""
@@ -34,7 +33,7 @@ def can_query_database() -> bool:
 
 
 def investigate_order_line(order_id: str, line_no: int) -> InvestigationResponse | None:
-    """Read one open line and its stock, check the evidence, then calculate the finding."""
+    """Read one open line, then evaluate it with the shared rules."""
     settings = get_settings()
     row = fetch_order_line(settings, order_id, line_no)
     if row is None:
@@ -42,6 +41,12 @@ def investigate_order_line(order_id: str, line_no: int) -> InvestigationResponse
 
     # The classroom clock from .env, or the real current time.
     evaluated_at = settings.demo_evaluated_at or datetime.now(UTC)
+    # * Changed in 02.11: the rules moved to evaluate_order_line, so the list reuses them.
+    return evaluate_order_line(row, evaluated_at)
+
+
+def evaluate_order_line(row: dict, evaluated_at: datetime) -> InvestigationResponse:
+    """Check one already-read row and calculate its finding. Same rules as before, moved here."""
     on_hand = row["on_hand"]
     reserved = row["reserved"]
     stock_as_of = row["stock_as_of"]
@@ -90,4 +95,18 @@ def investigate_order_line(order_id: str, line_no: int) -> InvestigationResponse
         evaluated_at=evaluated_at,
         state=state,
         reason=reason,
+    )
+
+
+def list_open_order_lines(limit: int, offset: int) -> OrderLineListResponse:
+    """Read the open lines once, then evaluate the requested page with one clock."""
+    settings = get_settings()
+    rows = fetch_open_order_lines(settings)
+    evaluated_at = settings.demo_evaluated_at or datetime.now(UTC)
+
+    # Our sample has 9 open lines, so paging in Python is fine.
+    # rows[offset:offset + limit] is the page: skip `offset` lines, take up to `limit`.
+    items = [evaluate_order_line(row, evaluated_at) for row in rows[offset:offset + limit]]
+    return OrderLineListResponse(
+        items=items, total=len(rows), limit=limit, offset=offset, evaluated_at=evaluated_at,
     )

@@ -4,8 +4,6 @@ Routes and services ask this module for data instead of opening connections them
 # Psycopg 3 is the Python driver for PostgreSQL: it opens connections, executes SQL, and reports
 # database errors.
 import psycopg
-
-# Psycopg: dict_row returns rows as dictionaries keyed by column name.
 from psycopg.rows import dict_row
 
 # Local config.py: Settings defines the typed configuration object.
@@ -30,7 +28,6 @@ def check_database(settings: Settings) -> None:
     with connect(settings) as connection:
         # A successful SELECT confirms that the API can query PostgreSQL.
         connection.execute("SELECT 1")
-
 
 def fetch_order_line(settings: Settings, order_id: str, line_no: int) -> dict | None:
     """Read one open line and its stock; return None if there's no such open line."""
@@ -58,3 +55,29 @@ def fetch_order_line(settings: Settings, order_id: str, line_no: int) -> dict | 
         # The values go separately from the SQL (%s), never pasted into it.
         cursor.execute(query, (order_id, line_no))
         return cursor.fetchone()
+
+
+def fetch_open_order_lines(settings: Settings) -> list[dict]:
+    """Read every open line and its stock, in a stable order (same columns as fetch_order_line)."""
+    query = """
+        SELECT
+            l.order_id, l.line_no, l.sku, l.warehouse_id, l.requested_qty,
+            o.order_as_of,
+            i.sku AS stock_sku, i.on_hand, i.reserved, i.stock_as_of, i.data_issues
+        FROM order_lines AS l
+        JOIN orders AS o
+            ON o.order_id = l.order_id
+        LEFT JOIN inventory_records AS i
+            ON i.sku = l.sku
+            AND i.warehouse_id = l.warehouse_id
+        WHERE o.status = 'open'
+        ORDER BY l.order_id, l.line_no
+    """
+    with (
+        connect(settings) as connection,
+        connection.cursor(row_factory=dict_row) as cursor,
+    ):
+        cursor.execute(query)
+        # fetchall reads every row; fetch_order_line used fetchone for just one.
+        return cursor.fetchall()
+

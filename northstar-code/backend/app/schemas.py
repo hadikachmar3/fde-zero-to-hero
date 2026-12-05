@@ -1,10 +1,8 @@
 """Describe the JSON fields and allowed types in the public API.
 Pydantic checks these response objects and FastAPI documents them in Swagger."""
 
-# Python datetime represents timestamps.
-from datetime import datetime
-
 # Python Literal restricts a field to the listed strings.
+from datetime import datetime
 from typing import Literal
 
 # Pydantic BaseModel validates response fields.
@@ -43,3 +41,16 @@ class InvestigationResponse(BaseModel):
     evaluated_at: datetime
     state: Literal["shortage", "covered", "needs_review"]
     reason: str | None
+
+
+class OrderLineListResponse(BaseModel):
+    """One page of findings, plus what a client needs for Next and Previous."""
+
+    # Each item has the same fields as the single-line investigation.
+    items: list[InvestigationResponse]
+    total: int  # All open lines, including those on other pages.
+    limit: int  # The most items this page can hold.
+    offset: int  # How many lines were skipped before this page.
+    evaluated_at: datetime  # One clock for the whole page.
+
+
