@@ -1,0 +1,16 @@
+/* Purpose: load Tailwind and apply the selected appearance throughout the dashboard. */
+@import "tailwindcss";
+
+/* UI convenience: useTheme applies .dark for a system or explicit dark preference. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  /* * Show a pointer for clickable buttons; keep disabled cursor styles. */
+  button:enabled {
+    cursor: pointer;
+  }
+
+  body {
+    @apply bg-slate-50 font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-200;
+  }
+}

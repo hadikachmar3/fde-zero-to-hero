@@ -33,3 +33,6 @@ desktop.ini
 # Diagram presentation pages stay local; students get the PNG diagrams only
 **/materials/html/
 /materials/
+
+# The course installs with npm (package-lock.json); a pnpm lock from a local install stays out.
+pnpm-lock.yaml
