@@ -21,6 +21,7 @@ dependencies = [
     "python-dotenv==1.2.4",
     # Interactive # %% cells in VS Code; ordinary file debugging uses Python Debugger.
     "ipykernel==7.4.0",
+    "langchain>=1.5.2",
 ]
 
 [tool.uv]
