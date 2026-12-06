@@ -4,6 +4,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
 from langchain_core.prompts import ChatPromptTemplate
+from logger import Logger
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 provider = os.environ["LLM_PROVIDER"]
@@ -56,11 +57,15 @@ procedure = """When stock is short:
 chain = prompt | llm
 
 llm_answer = chain.invoke({"finding": finding,  "procedure": procedure})
-print(llm_answer.text)
+Logger.section("SHORT ORDER LINE")
+Logger.info(finding)
+Logger.success(llm_answer.text)
 
 covered_finding = "SKU GX-10: 3 requested, 3 available, 0 short."
 llm_answer = chain.invoke({"finding": covered_finding,  "procedure": procedure})
-print(llm_answer.text)
+Logger.section("COVERED ORDER LINE")
+Logger.info(covered_finding)
+Logger.success(llm_answer.text)
 
 # human_message = f"Finding: {finding}\nCompany procedure:\n{procedure}"
 # messages = [("system", system_message), ("human", human_message)]
