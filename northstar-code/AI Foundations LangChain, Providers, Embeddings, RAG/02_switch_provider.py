@@ -13,6 +13,7 @@ llm = init_chat_model(
    model= model,
     model_provider= provider,
     timeout= 30,
+    temperature= 0
 )
 
 print("Provider:", provider, "| Model:", model)
