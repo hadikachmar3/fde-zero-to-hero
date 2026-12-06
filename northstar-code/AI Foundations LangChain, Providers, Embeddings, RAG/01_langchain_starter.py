@@ -1,3 +1,4 @@
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import ChatOllama
 
 llm = ChatOllama(
@@ -17,6 +18,14 @@ system_message = """You assist an order desk employee.
 - Suggest what the employee should do; do not claim you contacted anyone or changed stock.
 """
 
+prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", system_message),
+        ("human", "Finding: {finding}\nCompany procedure:\n{procedure}"),
+    ]
+)
+
+
 # * Stock-check result supplied to AI: product BR-22 needs 8 units, has 3 available, and is 5 short.
 finding = "SKU BR-22: 8 requested, 3 available, 5 short."
 # * Company reference text tells the employee what to do about the finding.
@@ -26,10 +35,19 @@ procedure = """When stock is short:
 - Wait for confirmation before promising a delivery date.
 """
 
-human_message = f"Finding: {finding}\nCompany procedure:\n{procedure}"
-messages = [("system", system_message), ("human", human_message)]
+chain = prompt | llm
 
-
-llm_answer = llm.invoke(messages)
-
+llm_answer = chain.invoke({"finding": finding,  "procedure": procedure})
 print(llm_answer.text)
+
+covered_finding = "SKU GX-10: 3 requested, 3 available, 0 short."
+llm_answer = chain.invoke({"finding": covered_finding,  "procedure": procedure})
+print(llm_answer.text)
+
+# human_message = f"Finding: {finding}\nCompany procedure:\n{procedure}"
+# messages = [("system", system_message), ("human", human_message)]
+
+
+# llm_answer = llm.invoke(messages)
+
+# print(llm_answer.text)
