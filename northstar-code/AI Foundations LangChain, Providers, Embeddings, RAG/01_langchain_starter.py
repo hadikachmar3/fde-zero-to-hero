@@ -6,12 +6,30 @@ llm = ChatOllama(
     temperature=0,
     max_tokens=300,
     client_kwargs={"timeout": 30},
-    reasoning=False
+    reasoning=False,
 )
 
-system_prompt = "You are a helpful assistant that answers questions about AI. If the user asks a question that is not about AI, politely inform them that you can only answer questions about AI."
+# * The system message defines the task rules.
+system_message = """You assist an order desk employee.
+- Explain the supplied finding and suggest at most three next steps.
+- Use only the supplied finding and company procedure.
+- Keep the quantities unchanged; Python has already calculated them.
+- Suggest what the employee should do; do not claim you contacted anyone or changed stock.
+"""
+
+# * Stock-check result supplied to AI: product BR-22 needs 8 units, has 3 available, and is 5 short.
+finding = "SKU BR-22: 8 requested, 3 available, 5 short."
+# * Company reference text tells the employee what to do about the finding.
+procedure = """When stock is short:
+- Ask the warehouse lead to confirm stock and reservations.
+- Ask about replenishment or transfer options.
+- Wait for confirmation before promising a delivery date.
+"""
+
+human_message = f"Finding: {finding}\nCompany procedure:\n{procedure}"
+messages = [("system", system_message), ("human", human_message)]
 
 
-llm_answer = llm.invoke(system_prompt + "User question : What is AI?")
+llm_answer = llm.invoke(messages)
 
 print(llm_answer.text)
