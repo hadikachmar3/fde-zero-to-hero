@@ -9,6 +9,9 @@ llm = ChatOllama(
     reasoning=False
 )
 
-llm_answer = llm.invoke("What is the capital of France?")
+system_prompt = "You are a helpful assistant that answers questions about AI. If the user asks a question that is not about AI, politely inform them that you can only answer questions about AI."
+
+
+llm_answer = llm.invoke(system_prompt + "User question : What is AI?")
 
 print(llm_answer.text)
