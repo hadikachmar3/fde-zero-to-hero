@@ -11,7 +11,7 @@ provider = os.environ["LLM_PROVIDER"]
 model = os.environ["LLM_MODEL"]
 
 llm = init_chat_model(
-   model= model,
+    model= model,
     model_provider= provider,
     timeout= 30,
     temperature= 0
@@ -55,21 +55,28 @@ procedure = """When stock is short:
 """
 
 chain = prompt | llm
-
-llm_answer = chain.invoke({"finding": finding,  "procedure": procedure})
-Logger.section("SHORT ORDER LINE")
+# * Streaming part
+Logger.section("STREAM")
 Logger.info(finding)
-Logger.success(llm_answer.text)
 
-covered_finding = "SKU GX-10: 3 requested, 3 available, 0 short."
-llm_answer = chain.invoke({"finding": covered_finding,  "procedure": procedure})
-Logger.section("COVERED ORDER LINE")
-Logger.info(covered_finding)
-Logger.success(llm_answer.text)
+for chunk in chain.stream({"finding": finding,  "procedure": procedure}):
+    print(chunk.text, end="", flush=True)
+print()
+
+# * Chain invoke Part
+# llm_answer = chain.invoke({"finding": finding,  "procedure": procedure})
+# Logger.section("SHORT ORDER LINE")
+# Logger.info(finding)
+# Logger.success(llm_answer.text)
+
+# covered_finding = "SKU GX-10: 3 requested, 3 available, 0 short."
+# llm_answer = chain.invoke({"finding": covered_finding,  "procedure": procedure})
+# Logger.section("COVERED ORDER LINE")
+# Logger.info(covered_finding)
+# Logger.success(llm_answer.text)
 
 # human_message = f"Finding: {finding}\nCompany procedure:\n{procedure}"
 # messages = [("system", system_message), ("human", human_message)]
-
 
 # llm_answer = llm.invoke(messages)
 
