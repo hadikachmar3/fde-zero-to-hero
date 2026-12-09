@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from typing import Any
 
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
@@ -12,17 +13,9 @@ provider = os.environ["LLM_PROVIDER"]
 model = os.environ["LLM_MODEL"]
 
 if provider == "ollama":
-    settings = {"temperature": 0, "num_predict": 300, "reasoning": False}
+    llm = init_chat_model(model, model_provider=provider, timeout=30, temperature=0, num_predict=300, reasoning=False)
 else:
-    settings = {"max_tokens": 1000}
-    
-llm = init_chat_model(
-    model= model,
-    model_provider= provider,
-    timeout= 30,
-    **settings
-    # api_key = os.environ.get("ANTHROPIC_API_KEY"),
-)
+    llm = init_chat_model(model, model_provider=provider, timeout=30, max_tokens=1000)
 
 class NextSteps(BaseModel):
     summary: str
