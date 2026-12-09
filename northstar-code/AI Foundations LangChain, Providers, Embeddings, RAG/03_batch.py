@@ -15,7 +15,8 @@ llm = init_chat_model(
     model= model,
     model_provider= provider,
     timeout= 30,
-    temperature= 0
+    temperature= 0 if provider == "ollama" else None,
+    api_key = os.environ.get("ANTHROPIC_API_KEY"),
 )
 
 print("Provider:", provider, "| Model:", model)

@@ -22,6 +22,7 @@ dependencies = [
     # Interactive # %% cells in VS Code; ordinary file debugging uses Python Debugger.
     "ipykernel==7.4.0",
     "langchain>=1.5.2",
+    "langchain-anthropic>=1.7.13",
 ]
 
 [tool.uv]
