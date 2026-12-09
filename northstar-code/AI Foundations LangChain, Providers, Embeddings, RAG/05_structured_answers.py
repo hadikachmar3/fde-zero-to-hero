@@ -1,6 +1,5 @@
 import os
 from pathlib import Path
-from typing import Any
 
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
@@ -13,13 +12,22 @@ provider = os.environ["LLM_PROVIDER"]
 model = os.environ["LLM_MODEL"]
 
 if provider == "ollama":
-    llm = init_chat_model(model, model_provider=provider, timeout=30, temperature=0, num_predict=300, reasoning=False)
+    llm = init_chat_model(
+        model,
+        model_provider=provider,
+        timeout=30,
+        temperature=0,
+        num_predict=300,
+        reasoning=False,
+    )
 else:
     llm = init_chat_model(model, model_provider=provider, timeout=30, max_tokens=1000)
+
 
 class NextSteps(BaseModel):
     summary: str
     next_steps: list[str]
+
 
 structured_llm = llm.with_structured_output(NextSteps, method="json_schema")
 
@@ -71,4 +79,3 @@ for step in llm_answer.next_steps:
 Logger.warning(f"Second step only: {llm_answer.next_steps[1]}")
 Logger.section("AS JSON")
 print(llm_answer.model_dump_json(indent=2))
-
