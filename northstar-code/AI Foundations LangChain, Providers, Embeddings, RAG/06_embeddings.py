@@ -1,6 +1,5 @@
 import numpy as np
 from langchain_ollama import OllamaEmbeddings
-
 from logger import Logger
 
 # * Four short Northstar procedures: the texts we want to search.
