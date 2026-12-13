@@ -1,11 +1,11 @@
 import os
 from pathlib import Path
 
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_ollama import ChatOllama
 import psycopg
 from dotenv import load_dotenv
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_ollama import ChatOllama
 from logger import Logger
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
