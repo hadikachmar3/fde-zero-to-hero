@@ -104,3 +104,9 @@ chain = retrieve | prompt | llm | StrOutputParser()
 Logger.section("ANSWER")
 answer = chain.invoke(question)
 Logger.success(f"answer: {answer}")
+
+chain_without_parser = retrieve | prompt | llm
+
+Logger.section("ANSWER")
+answer_without_parser = chain_without_parser.invoke(question)
+Logger.success(f"Answer without parser: {answer_without_parser}")
