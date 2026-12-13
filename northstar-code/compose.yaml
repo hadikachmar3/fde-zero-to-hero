@@ -5,7 +5,8 @@ name: northstar
 services:
   db:
     # PostgreSQL 18.7: the course stays on major version 18 (the AI section's pgvector image is pg18).
-    image: postgres:18.7
+    # image: postgres:18.7
+    image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
     # Start again by itself whenever Docker Desktop starts, unless you stopped it yourself.
     restart: unless-stopped
     environment:
