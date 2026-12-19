@@ -22,7 +22,7 @@ texts = [
 embeddings = GoogleGenerativeAIEmbeddings(
     model="gemini-embedding-2",
     # google_api_key=os.environ["GOOGLE_API_KEY"],
-    # output_dimensionality=768,
+    output_dimensionality=768,
 )
 
 vectors = embeddings.embed_documents(["search_document: " + text for text in texts])
