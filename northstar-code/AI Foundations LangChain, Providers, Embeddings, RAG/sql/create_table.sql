@@ -5,5 +5,5 @@ CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE IF NOT EXISTS procedure_chunks (
     source text PRIMARY KEY,
     content text NOT NULL,
-    embedding vector(768) NOT NULL
+    embedding vector(3072) NOT NULL
 );
