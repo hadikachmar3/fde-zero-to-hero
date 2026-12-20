@@ -3,11 +3,13 @@ Other backend modules call get_settings() to obtain the connection settings."""
 
 # Python standard library: lru_cache reuses the Settings result between calls.
 from functools import lru_cache
+
 # Python standard library: Path builds file and folder paths across operating systems.
 from pathlib import Path
 
 # Pydantic: Field constrains the port and SecretStr masks the password.
 from pydantic import AwareDatetime, Field, SecretStr
+
 # pydantic-settings: BaseSettings reads environment/.env values; SettingsConfigDict configures that
 # loading.
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -32,6 +34,11 @@ class Settings(BaseSettings):
     postgres_password: SecretStr
 
     demo_evaluated_at: AwareDatetime | None = None
+    
+    llm_provider: str = "ollama"
+    llm_model: str = "gemma4:latest"
+    # * Only needed when LLM_PROVIDER=anthropic (05.04E).
+    anthropic_api_key: SecretStr | None = None
 
 # Reuse loaded settings; restart Python after changing .env.
 @lru_cache

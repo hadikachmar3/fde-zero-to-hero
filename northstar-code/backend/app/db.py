@@ -81,3 +81,19 @@ def fetch_open_order_lines(settings: Settings) -> list[dict]:
         # fetchall reads every row; fetch_order_line used fetchone for just one.
         return cursor.fetchall()
 
+# * Added in 06.01: read one section of the procedures that 05.11B saved in PostgreSQL.
+def fetch_procedure(settings: Settings, section: str) -> list[dict]:
+    """Return the chunks of one procedure section, for example "Shortage handling"."""
+    query = """
+        SELECT source, content
+        FROM procedure_chunks
+        WHERE source LIKE %s
+        ORDER BY source
+    """
+    with (
+        connect(settings) as connection,
+        connection.cursor(row_factory=dict_row) as cursor,
+    ):
+        # "Shortage handling (1)", "Shortage handling (2)"... all start with the section name.
+        cursor.execute(query, (section + " (%",))
+        return cursor.fetchall()

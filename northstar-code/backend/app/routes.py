@@ -1,21 +1,24 @@
 """Connect HTTP methods and URLs to the application's Python functions.
 Define request parameters and responses here; delegate application work to services.py."""
 
-# Python: Annotated attaches a validation rule to a parameter's type.
-from typing import Annotated, Literal
+import logging
+from typing import Annotated
 
-# Psycopg reports database failures.
 import psycopg
-# FastAPI: APIRouter groups endpoints; HTTPException returns an error status;
-# Path validates a value taken from the URL; Query validates ?limit=…&offset=….
 from fastapi import APIRouter, HTTPException, Path, Query
-# FastAPI response helper: JSONResponse sends JSON with an explicit HTTP status and headers.
 from fastapi.responses import JSONResponse
 
-# Local application modules: import the actual app/service objects used by this file.
 from app import services
-# Local schemas.py: import the public response models and their allowed field values.
-from app.schemas import HealthResponse, InvestigationResponse, OrderLineListResponse
+from app.assistant import explain_finding
+from app.schemas import (
+    AiExplanationResponse,
+    HealthResponse,
+    InvestigationResponse,
+    OrderLineListResponse,
+)
+
+logger = logging.getLogger(__name__)
+
 
 # * The prefix combines with "/health" below to make the full URL /api/health.
 router = APIRouter(prefix="/api", tags=["Environment"])
@@ -83,3 +86,33 @@ def list_order_lines(
         return services.list_open_order_lines(limit, offset)
     except psycopg.Error:
         raise HTTPException(503, detail="Order data is unavailable.") from None
+    
+
+# * Added in 06.01: POST, because each call asks the model for a new answer.
+@router.post(
+    "/v1/orders/{order_id}/lines/{line_no}/explanation",
+    tags=["AI assistance"],
+    response_model=AiExplanationResponse,
+    responses={404: {"description": "No matching open line"},
+               503: {"description": "Data or AI unavailable"}},
+)
+def explain_order_line(
+    order_id: str,
+    line_no: Annotated[int, Path(ge=1)],
+) -> AiExplanationResponse:
+    """Explain one open line's finding. Nothing is changed in the stock."""
+    try:
+        # * Python reads the finding again: the browser never sends the numbers.
+        finding = services.investigate_order_line(order_id, line_no)
+    except psycopg.Error:
+        raise HTTPException(503, detail="Investigation data is unavailable.") from None
+    if finding is None:
+        raise HTTPException(404, detail="Open order line not found.")
+
+    try:
+        return explain_finding(finding)
+    except psycopg.Error:
+        raise HTTPException(503, detail="Procedure data is unavailable.") from None
+    except Exception:
+        logger.exception("AI explanation failed")
+        raise HTTPException(503, detail="AI is unavailable. Check the model in .env.") from None

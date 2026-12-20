@@ -54,3 +54,9 @@ class OrderLineListResponse(BaseModel):
     evaluated_at: datetime  # One clock for the whole page.
 
 
+class AiExplanationResponse(BaseModel):
+    """The model's suggestion for one order line."""
+
+    explanation: str  # The model's text.
+    sources: list[str]  # The procedure chunks we gave the model.
+    model: str  # Which model wrote it.
