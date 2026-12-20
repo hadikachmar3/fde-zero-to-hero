@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Literal
 
 # Pydantic BaseModel validates response fields.
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class HealthResponse(BaseModel):
@@ -54,9 +54,17 @@ class OrderLineListResponse(BaseModel):
     evaluated_at: datetime  # One clock for the whole page.
 
 
+# * Added in 06.03: the shape we want from the model. The descriptions guide it (05.06).
+class SuggestedNextSteps(BaseModel):
+    """A short summary and a few concrete steps for the order desk."""
+
+    summary: str = Field(description="One or two sentences: what the finding means.")
+    next_steps: list[str] = Field(max_length=3, description="At most three concrete steps, in order.")
+
+
 class AiExplanationResponse(BaseModel):
     """The model's suggestion for one order line."""
 
-    explanation: str  # The model's text.
+    explanation: SuggestedNextSteps  # The model's text.
     sources: list[str]  # The procedure chunks we gave the model.
     model: str  # Which model wrote it.

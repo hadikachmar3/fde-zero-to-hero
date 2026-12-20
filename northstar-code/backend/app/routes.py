@@ -4,6 +4,7 @@ Define request parameters and responses here; delegate application work to servi
 import logging
 from typing import Annotated
 
+from langchain_core.exceptions import OutputParserException
 import psycopg
 from fastapi import APIRouter, HTTPException, Path, Query
 from fastapi.responses import JSONResponse
@@ -94,6 +95,7 @@ def list_order_lines(
     tags=["AI assistance"],
     response_model=AiExplanationResponse,
     responses={404: {"description": "No matching open line"},
+               502: {"description": "AI answer in the wrong format"},
                503: {"description": "Data or AI unavailable"}},
 )
 def explain_order_line(
@@ -113,6 +115,8 @@ def explain_order_line(
         return explain_finding(finding)
     except psycopg.Error:
         raise HTTPException(503, detail="Procedure data is unavailable.") from None
+    except OutputParserException:
+        raise HTTPException(502, detail="AI returned an invalid answer format. Try again.") from None
     except Exception:
         logger.exception("AI explanation failed")
         raise HTTPException(503, detail="AI is unavailable. Check the model in .env.") from None

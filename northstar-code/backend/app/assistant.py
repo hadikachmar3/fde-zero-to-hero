@@ -5,7 +5,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from app.config import get_settings
 from app.db import fetch_procedure
-from app.schemas import AiExplanationResponse, InvestigationResponse
+from app.schemas import AiExplanationResponse, InvestigationResponse, SuggestedNextSteps
 
 
 def chat_model():
@@ -46,12 +46,12 @@ def explain_finding(finding: InvestigationResponse) -> AiExplanationResponse:
     chunks = fetch_procedure(get_settings(), "Shortage handling")
     procedure = "\n".join(chunk["content"] for chunk in chunks)
 
-    model = chat_model()
+    model = chat_model().with_structured_output(SuggestedNextSteps)
     chain = prompt | model
     # model_dump_json: the finding as JSON text, exactly the numbers the dashboard shows.
     answer = chain.invoke({"finding": finding.model_dump_json(), "procedure": procedure})
     return AiExplanationResponse(
-        explanation=answer.text,
+        explanation=answer,
         sources=[chunk["source"] for chunk in chunks],
         model=get_settings().llm_model,
     )
