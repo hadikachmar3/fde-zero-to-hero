@@ -1,0 +1,15 @@
+import type { AiExplanationResponse } from "../types/explanation";
+
+export async function explainLine(orderId: string, lineNo: number, signal: AbortSignal): Promise<AiExplanationResponse> {
+  // * Added in 06.02: POST asks for a new answer. No stock is changed.
+  const response = await fetch(`/api/v1/orders/${encodeURIComponent(orderId)}/lines/${lineNo}/explanation`, {
+    method: "POST",
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(response.status === 503
+      ? "AI is unavailable. Check the model and the API, then try again."
+      : `Cannot explain this line (HTTP ${response.status}).`);
+  }
+  return response.json();
+}

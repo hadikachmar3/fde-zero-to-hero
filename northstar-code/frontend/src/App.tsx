@@ -6,6 +6,7 @@ import { OrderLinesTable } from "./components/OrderLinesTable";
 import { EvidencePanel } from "./components/EvidencePanel";
 // Local presentation control: switch appearance; not part of the API walkthrough.
 import { ThemeSelector } from "./components/ThemeSelector";
+import { AiExplanationPanel } from "./components/AiExplanationPanel";
 
 export default function App() {
   // * Added in 03.01: get the list response and selected-line evidence from our hook.
@@ -44,8 +45,16 @@ export default function App() {
               <div className="flex gap-2"><button type="button" disabled={loading || offset === 0 || !!error} onClick={dashboard.previous} className={buttonStyle}>Previous</button><button type="button" disabled={loading || !page || offset + pageSize >= page.total || !!error} onClick={dashboard.next} className={buttonStyle}>Next</button></div>
             </footer>
           </section>
-          <EvidencePanel line={dashboard.detail} loading={dashboard.detailLoading} error={dashboard.detailError} />
-        </div>
+          <div className="space-y-6">
+            <EvidencePanel line={dashboard.detail} loading={dashboard.detailLoading} error={dashboard.detailError} />
+            {/* * Added in 06.02: a new selection mounts a fresh panel, so the old answer disappears. */}
+            <AiExplanationPanel
+              key={dashboard.detail ? `${dashboard.detail.order_id}/${dashboard.detail.line_no}` : "none"}
+              line={dashboard.detailLoading ? null : dashboard.detail}
+            />
+          </div>
+
+          </div>
         <p className="mt-6 text-sm text-slate-600 dark:text-slate-400">SKU = product code · Unknown means the evidence does not support a quantity · Stock age limit: 30 minutes in this course scenario</p>
       </div>
     </main>
