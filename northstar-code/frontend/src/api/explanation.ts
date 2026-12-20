@@ -7,9 +7,13 @@ export async function explainLine(orderId: string, lineNo: number, signal: Abort
     signal,
   });
   if (!response.ok) {
-    throw new Error(response.status === 503
+        throw new Error(response.status === 503
       ? "AI is unavailable. Check the model and the API, then try again."
-      : `Cannot explain this line (HTTP ${response.status}).`);
+      // * Added in 06.04: the backend's message for an answer in the wrong format.
+      : response.status === 502
+        ? "AI returned an invalid answer. Try again."
+        : `Cannot explain this line (HTTP ${response.status}).`);
+
   }
   return response.json();
 }

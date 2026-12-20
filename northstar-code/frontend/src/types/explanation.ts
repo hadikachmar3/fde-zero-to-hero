@@ -1,5 +1,10 @@
+export interface SuggestedNextSteps {
+  summary: string;
+  next_steps: string[];
+}
+
 export interface AiExplanationResponse {
-  explanation: string;
+  explanation: SuggestedNextSteps;
   sources: string[];
   model: string;
 }
