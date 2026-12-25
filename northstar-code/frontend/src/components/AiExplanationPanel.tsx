@@ -58,9 +58,23 @@ export function AiExplanationPanel({
               ))}
             </ol>
 
-            <p className="mt-5 wrap-break-word text-xs text-slate-600 dark:text-slate-400">
-              Sources: {answer.sources.join(", ")}
-              <br />
+            {/* * Changed in 06.06: each source with its distance; open it to read the text. */}
+            <div className="mt-5 space-y-2">
+              {answer.sources.map((source) => (
+                <details
+                  key={source.source}
+                  className="rounded-lg bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs"
+                >
+                  <summary className="cursor-pointer font-medium text-slate-800 dark:text-slate-200">
+                    {source.source} · distance {source.distance.toFixed(3)}
+                  </summary>
+                  <p className="mt-2 leading-5 text-slate-600 dark:text-slate-400">
+                    {source.content}
+                  </p>
+                </details>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
               Model: {answer.model}
             </p>
           </>
