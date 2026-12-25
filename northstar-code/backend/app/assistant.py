@@ -38,7 +38,7 @@ prompt = ChatPromptTemplate.from_messages(
          "Use only the finding and the procedure. Keep Python's numbers exactly as they are. "
          "If the finding is needs_review, the available and shortage numbers are unknown: say so. "
          "Answer in two or three short sentences.")),
-        ("human", "Finding from Python:\n{finding}\n\nProcedure:\n{procedure}"),
+        ("human", "Finding from Python:\n{finding}\n\nProcedures:\n{procedure}"),
     ]
 )
 
@@ -65,8 +65,8 @@ def ask_model(chain, values: dict):
 
 
 def explain_finding(finding: InvestigationResponse) -> AiExplanationResponse:
-    """Explain one finding with the Shortage handling procedure."""
-    # * For now we choose the procedure ourselves. In 06.05 a search will choose it.
+    """Explain one finding with the procedures that the search finds."""
+    # * Before 06.05 we chose the procedure ourselves. Kept as a reference.
     # * Tried in the video: a section that doesn't exist ("AI") finds no chunks, so the model gets no procedure.
     # chunks = fetch_procedure(get_settings(), "AI")
     # chunks = fetch_procedure(get_settings(), "Shortage handling")
