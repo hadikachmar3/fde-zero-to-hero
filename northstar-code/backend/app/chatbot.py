@@ -48,7 +48,7 @@ answer_prompt = ChatPromptTemplate.from_messages(
          "You can't move, reserve or approve anything, so never say that it was done. "
          "can_answer: true when the finding or the procedures answer the question, also with a no. "
          "Example: 'Can I promise delivery tomorrow?' on a short line: can_answer true, the answer is no, "
-         "because of the delivery promises rule. "
+         "because of the delivery promises rule. if the user asked question that is not related to northstar or the order desk, then refuse to answer it and provide a concise answer that you don't know "
          "Example: 'What does premium cost?': no price in the sources, so can_answer false.")),
         MessagesPlaceholder("history"),
         ("human", "Current finding from Python:\n{finding}\n\nProcedures:\n{procedures}\n\nQuestion: {question}"),

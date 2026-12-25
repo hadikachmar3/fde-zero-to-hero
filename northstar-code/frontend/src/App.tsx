@@ -7,6 +7,7 @@ import { EvidencePanel } from "./components/EvidencePanel";
 // Local presentation control: switch appearance; not part of the API walkthrough.
 import { ThemeSelector } from "./components/ThemeSelector";
 import { AiExplanationPanel } from "./components/AiExplanationPanel";
+import { ChatPanel } from "./components/ChatPanel";
 
 export default function App() {
   // * Added in 03.01: get the list response and selected-line evidence from our hook.
@@ -52,6 +53,12 @@ export default function App() {
               key={dashboard.detail ? `${dashboard.detail.order_id}/${dashboard.detail.line_no}` : "none"}
               line={dashboard.detailLoading ? null : dashboard.detail}
             />
+          {/* * Added in 06.09: a new line starts a new chat, so histories never mix. */}
+            <ChatPanel
+              key={`chat-${dashboard.detail ? `${dashboard.detail.order_id}/${dashboard.detail.line_no}` : "none"}`}
+              line={dashboard.detailLoading ? null : dashboard.detail}
+            />
+
           </div>
 
           </div>
