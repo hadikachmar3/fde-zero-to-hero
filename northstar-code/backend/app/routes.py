@@ -11,6 +11,7 @@ from langchain_core.exceptions import OutputParserException
 
 from app import services
 from app.assistant import explain_finding
+from app.errors import ModelUnavailable, SearchUnavailable
 
 # * Added in 06.05: the procedure search on its own, to check it in Swagger.
 from app.knowledge import search_procedures
@@ -121,9 +122,14 @@ def explain_order_line(
         raise HTTPException(503, detail="Procedure data is unavailable.") from None
     except OutputParserException:
         raise HTTPException(502, detail="AI returned an invalid answer format. Try again.") from None
-    except Exception:
-        logger.exception("AI explanation failed")
-        raise HTTPException(503, detail="AI is unavailable. Check the model in .env.") from None
+    # * Changed in 06.05B: one message for each problem we expect. Our own mistakes become 500.
+    except SearchUnavailable:
+        logger.exception("Gemini failed")
+        raise HTTPException(503, detail="Procedure search is unavailable. Check GOOGLE_API_KEY in .env.") from None
+    except ModelUnavailable:
+        logger.exception("The model failed")
+        raise HTTPException(503, detail="The model is unavailable. Check Ollama and LLM_MODEL in .env.") from None
+
 
 # * Added in 06.05: check what the search finds before the model sees it.
 @router.get(
@@ -140,6 +146,7 @@ def search(
         return search_procedures(question)
     except psycopg.Error:
         raise HTTPException(503, detail="Procedure data is unavailable.") from None
-    except Exception:
-        logger.exception("Procedure search failed")
-        raise HTTPException(503, detail="Search is unavailable. Check GOOGLE_API_KEY in .env.") from None
+    # * Changed in 06.05B: only a Gemini problem gets this message.
+    except SearchUnavailable:
+        logger.exception("Gemini failed")
+        raise HTTPException(503, detail="Procedure search is unavailable. Check GOOGLE_API_KEY in .env.") from None

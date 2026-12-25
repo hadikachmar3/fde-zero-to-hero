@@ -1,9 +1,11 @@
 """Ask the chat model to explain a finding. Python keeps the numbers; the model writes the words."""
 
 from langchain.chat_models import init_chat_model
+from langchain_core.exceptions import OutputParserException
 from langchain_core.prompts import ChatPromptTemplate
 
 from app.config import get_settings
+from app.errors import ModelUnavailable
 from app.knowledge import search_procedures
 from app.schemas import AiExplanationResponse, InvestigationResponse, SuggestedNextSteps
 
@@ -15,10 +17,12 @@ def chat_model():
         return init_chat_model(
             settings.llm_model,
             model_provider="ollama",
-            timeout=60,
+            # timeout=60,
+            client_kwargs={"timeout": 60},
             temperature=0,
             num_predict=500,
             reasoning=False,
+            
         )
     return init_chat_model(
         settings.llm_model,
@@ -48,6 +52,18 @@ def search_question(finding: InvestigationResponse) -> str:
     return "What should I do when the stock numbers are missing or can't be trusted?"
 
 
+# * Added in 06.05B: every call to the model goes through here.
+def ask_model(chain, values: dict):
+    """Run the chain. If the model doesn't answer, raise our own ModelUnavailable."""
+    try:
+        return chain.invoke(values)
+    except OutputParserException:
+        raise  # The model did answer, in the wrong format: the route sends 502.
+    except Exception as error:
+        raise ModelUnavailable from error
+
+
+
 def explain_finding(finding: InvestigationResponse) -> AiExplanationResponse:
     """Explain one finding with the Shortage handling procedure."""
     # * For now we choose the procedure ourselves. In 06.05 a search will choose it.
@@ -60,9 +76,10 @@ def explain_finding(finding: InvestigationResponse) -> AiExplanationResponse:
     model = chat_model().with_structured_output(SuggestedNextSteps)
     chain = prompt | model
     # model_dump_json: the finding as JSON text, exactly the numbers the dashboard shows.
-    answer = chain.invoke({"finding": finding.model_dump_json(), "procedure": procedure})
+    answer = ask_model(chain, {"finding": finding.model_dump_json(), "procedure": procedure})
     return AiExplanationResponse(
         explanation=answer,
+        # sources=[chunk["source"] for chunk in chunks],
         sources=chunks,
         model=get_settings().llm_model,
     )
