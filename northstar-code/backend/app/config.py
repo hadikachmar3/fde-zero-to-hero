@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     llm_model: str = "gemma4:latest"
     # * Only needed when LLM_PROVIDER=anthropic (05.04E).
     anthropic_api_key: SecretStr | None = None
+    google_api_key: SecretStr | None = None
 
 # Reuse loaded settings; restart Python after changing .env.
 @lru_cache

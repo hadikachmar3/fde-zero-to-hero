@@ -4,7 +4,7 @@ from langchain.chat_models import init_chat_model
 from langchain_core.prompts import ChatPromptTemplate
 
 from app.config import get_settings
-from app.db import fetch_procedure
+from app.knowledge import search_procedures
 from app.schemas import AiExplanationResponse, InvestigationResponse, SuggestedNextSteps
 
 
@@ -38,13 +38,24 @@ prompt = ChatPromptTemplate.from_messages(
     ]
 )
 
+# * Added in 06.05: Python writes the search question from the finding's state.
+# * Plain words, without "Northstar" or "order desk": every chunk has them (05.11D).
+def search_question(finding: InvestigationResponse) -> str:
+    if finding.state == "shortage":
+        return "What should I do when an order line is short and not enough stock is available?"
+    if finding.state == "covered":
+        return "What can I tell the customer when the full quantity is available?"
+    return "What should I do when the stock numbers are missing or can't be trusted?"
+
+
 def explain_finding(finding: InvestigationResponse) -> AiExplanationResponse:
     """Explain one finding with the Shortage handling procedure."""
     # * For now we choose the procedure ourselves. In 06.05 a search will choose it.
     # * Tried in the video: a section that doesn't exist ("AI") finds no chunks, so the model gets no procedure.
     # chunks = fetch_procedure(get_settings(), "AI")
-    chunks = fetch_procedure(get_settings(), "Shortage handling")
-    procedure = "\n".join(chunk["content"] for chunk in chunks)
+    # chunks = fetch_procedure(get_settings(), "Shortage handling")
+    chunks = search_procedures(search_question(finding))
+    procedure = "\n".join(chunk.content for chunk in chunks)
 
     model = chat_model().with_structured_output(SuggestedNextSteps)
     chain = prompt | model
@@ -52,7 +63,7 @@ def explain_finding(finding: InvestigationResponse) -> AiExplanationResponse:
     answer = chain.invoke({"finding": finding.model_dump_json(), "procedure": procedure})
     return AiExplanationResponse(
         explanation=answer,
-        sources=[chunk["source"] for chunk in chunks],
+        sources=chunks,
         model=get_settings().llm_model,
     )
 

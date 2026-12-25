@@ -59,12 +59,20 @@ class SuggestedNextSteps(BaseModel):
     """A short summary and a few concrete steps for the order desk."""
 
     summary: str = Field(description="One or two sentences: what the finding means.")
-    next_steps: list[str] = Field(max_length=3, description="At most three concrete steps, in order.")
+    next_steps: list[str] = Field(
+        max_length=3, description="At most three concrete steps, in order."
+    )
+
+
+class ProcedureSource(BaseModel):
+    source: str  # For example "Delivery promises (1)".
+    content: str  # The chunk's text.
+    distance: float  # Cosine distance: smaller = closer.
 
 
 class AiExplanationResponse(BaseModel):
     """The model's suggestion for one order line."""
 
     explanation: SuggestedNextSteps  # The model's text.
-    sources: list[str]  # The procedure chunks we gave the model.
+    sources: list[ProcedureSource]  # The procedure chunks we gave the model.
     model: str  # Which model wrote it.

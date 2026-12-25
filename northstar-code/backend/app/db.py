@@ -97,3 +97,19 @@ def fetch_procedure(settings: Settings, section: str) -> list[dict]:
         # "Shortage handling (1)", "Shortage handling (2)"... all start with the section name.
         cursor.execute(query, (section + " (%",))
         return cursor.fetchall()
+
+# * Added in 06.05: the search from 05.11A, now inside the app.
+def search_procedure_chunks(settings: Settings, question_vector: list[float]) -> list[dict]:
+    """Return the three chunks closest to the question. <=> is the cosine distance."""
+    query = """
+        SELECT source, content, embedding <=> %s::vector AS distance
+        FROM procedure_chunks
+        ORDER BY distance
+        LIMIT 3
+    """
+    with (
+        connect(settings) as connection,
+        connection.cursor(row_factory=dict_row) as cursor,
+    ):
+        cursor.execute(query, (str(question_vector),))
+        return cursor.fetchall()

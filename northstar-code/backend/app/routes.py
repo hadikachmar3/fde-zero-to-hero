@@ -4,18 +4,22 @@ Define request parameters and responses here; delegate application work to servi
 import logging
 from typing import Annotated
 
-from langchain_core.exceptions import OutputParserException
 import psycopg
 from fastapi import APIRouter, HTTPException, Path, Query
 from fastapi.responses import JSONResponse
+from langchain_core.exceptions import OutputParserException
 
 from app import services
 from app.assistant import explain_finding
+
+# * Added in 06.05: the procedure search on its own, to check it in Swagger.
+from app.knowledge import search_procedures
 from app.schemas import (
     AiExplanationResponse,
     HealthResponse,
     InvestigationResponse,
     OrderLineListResponse,
+    ProcedureSource,
 )
 
 logger = logging.getLogger(__name__)
@@ -120,3 +124,22 @@ def explain_order_line(
     except Exception:
         logger.exception("AI explanation failed")
         raise HTTPException(503, detail="AI is unavailable. Check the model in .env.") from None
+
+# * Added in 06.05: check what the search finds before the model sees it.
+@router.get(
+    "/v1/procedures/search",
+    tags=["AI assistance"],
+    response_model=list[ProcedureSource],
+    responses={503: {"description": "Search unavailable"}},
+)
+def search(
+    question: Annotated[str, Query(min_length=3, max_length=300)],
+) -> list[ProcedureSource]:
+    """Return the three procedure chunks closest to the question."""
+    try:
+        return search_procedures(question)
+    except psycopg.Error:
+        raise HTTPException(503, detail="Procedure data is unavailable.") from None
+    except Exception:
+        logger.exception("Procedure search failed")
+        raise HTTPException(503, detail="Search is unavailable. Check GOOGLE_API_KEY in .env.") from None
