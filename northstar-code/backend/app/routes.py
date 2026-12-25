@@ -11,6 +11,10 @@ from langchain_core.exceptions import OutputParserException
 
 from app import services
 from app.assistant import explain_finding
+from app.chatbot import answer_chat
+
+# * Added in 06.08: the chatbot has its own objects and its own file.
+from app.chatbot_schemas import ChatRequest, ChatResponse
 from app.errors import ModelUnavailable, SearchUnavailable
 
 # * Added in 06.05: the procedure search on its own, to check it in Swagger.
@@ -150,3 +154,40 @@ def search(
     except SearchUnavailable:
         logger.exception("Gemini failed")
         raise HTTPException(503, detail="Procedure search is unavailable. Check GOOGLE_API_KEY in .env.") from None
+    
+    
+# * Added in 06.08: one chat turn about one order line.
+@router.post(
+    "/v1/orders/{order_id}/lines/{line_no}/chat",
+    tags=["AI assistance"],
+    response_model=ChatResponse,
+    responses={404: {"description": "No matching open line"},
+               502: {"description": "AI answer in the wrong format"},
+               503: {"description": "Data or AI unavailable"}},
+)
+def chat_order_line(
+    order_id: str,
+    line_no: Annotated[int, Path(ge=1)],
+    request: ChatRequest,
+) -> ChatResponse:
+    """Answer one message. Python reads the finding again for every message."""
+    try:
+        finding = services.investigate_order_line(order_id, line_no)
+    except psycopg.Error:
+        raise HTTPException(503, detail="Investigation data is unavailable.") from None
+    if finding is None:
+        raise HTTPException(404, detail="Open order line not found.")
+
+    try:
+        return answer_chat(finding, request.question, request.history)
+    except psycopg.Error:
+        raise HTTPException(503, detail="Procedure data is unavailable.") from None
+    except OutputParserException:
+        raise HTTPException(502, detail="AI returned an invalid answer format. Try again.") from None
+    # * The same errors as 06.05B.
+    except SearchUnavailable:
+        logger.exception("Gemini failed")
+        raise HTTPException(503, detail="Procedure search is unavailable. Check GOOGLE_API_KEY in .env.") from None
+    except ModelUnavailable:
+        logger.exception("The model failed")
+        raise HTTPException(503, detail="The model is unavailable. Check Ollama and LLM_MODEL in .env.") from None
