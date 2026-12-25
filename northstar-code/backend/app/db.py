@@ -113,3 +113,14 @@ def search_procedure_chunks(settings: Settings, question_vector: list[float]) ->
     ):
         cursor.execute(query, (str(question_vector),))
         return cursor.fetchall()
+
+
+# * Added in 06.07: replace every saved procedure chunk with the new ones.
+def replace_procedure_chunks(settings: Settings, rows: list[tuple[str, str, str]]) -> None:
+    """Save (source, content, vector) rows. One transaction: if a row fails, the old chunks stay."""
+    with connect(settings) as connection, connection.cursor() as cursor:
+        cursor.execute("DELETE FROM procedure_chunks")
+        cursor.executemany(
+            "INSERT INTO procedure_chunks (source, content, embedding) VALUES (%s, %s, %s::vector)",
+            rows,
+        )
