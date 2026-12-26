@@ -11,7 +11,6 @@ from langchain_core.exceptions import OutputParserException
 
 from app import services
 from app.assistant import explain_finding
-from app.chatbot import answer_chat
 
 # * Added in 06.08: the chatbot has its own objects and its own file.
 from app.chatbot_schemas import ChatRequest, ChatResponse, ConversationResponse
@@ -187,7 +186,7 @@ def chat_order_line(
             raise HTTPException(404, detail="Conversation not found for this line.")
         return reply
     except psycopg.Error:
-        raise HTTPException(503, detail="Procedure data is unavailable.") from None
+        raise HTTPException(503, detail="Chat data is unavailable.") from None
     except OutputParserException:
         raise HTTPException(502, detail="AI returned an invalid answer format. Try again.") from None
     # * The same errors as 06.05B.

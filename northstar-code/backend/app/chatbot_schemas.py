@@ -3,7 +3,7 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas import InvestigationResponse, ProcedureSource
 
@@ -14,7 +14,7 @@ class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=2000)
 
-# * Added in 06.08: the new question and the conversation so far. Never stock numbers.
+# * Changed in 06.10: the browser sends an id instead of the history. Python reads the history itself.
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question: str = Field(min_length=1, max_length=500)
