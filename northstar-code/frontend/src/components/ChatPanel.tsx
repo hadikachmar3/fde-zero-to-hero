@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 import { useChat } from "../hooks/useChat";
 import type { InvestigationResponse } from "../types/orders";
+import { TransferCard } from "./TransferCard";
 
 export function ChatPanel({ line }: { line: InvestigationResponse | null }) {
   const chat = useChat(line?.order_id ?? null, line?.line_no ?? null);
@@ -94,12 +95,20 @@ export function ChatPanel({ line }: { line: InvestigationResponse | null }) {
                   </p>
                 </details>
               ))}
-              <details className="mt-2 text-xs text-slate-600 dark:text-slate-400">
-                <summary className="cursor-pointer">
-                  What we searched for
-                </summary>
-                <p className="mt-1">{turn.reply.retrieval_question}</p>
-              </details>
+               {/* * Added in 07.03: a proposed transfer gets its own card. */}
+              {turn.reply.proposal_id && (
+                <TransferCard id={turn.reply.proposal_id} />
+              )}
+              {/* * Changed in 07.03: a proposal has no search, so there is nothing to show. */}
+              {turn.reply.retrieval_question && (
+                <details className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+                  <summary className="cursor-pointer">
+                    What we searched for
+                  </summary>
+                  <p className="mt-1">{turn.reply.retrieval_question}</p>
+                </details>
+              )}
+
             </div>
           </div>
         ))}

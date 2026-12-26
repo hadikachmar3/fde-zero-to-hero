@@ -17,6 +17,8 @@ export interface ChatResponse {
   retrieval_question: string;
   finding: InvestigationResponse;
   model: string;
+  // * Added in 07.03: the transfer the AI proposed, if there is one.
+  proposal_id?: string | null;
 }
 // One question and its reply, as the panel shows them.
 export interface ChatTurn {
