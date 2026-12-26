@@ -1,5 +1,5 @@
-// Purpose: describe one chat request and reply.
-// * Added in 06.09: mirrors ChatMessage, ChatAnswer and ChatResponse in backend/app/chatbot_schemas.py.
+// Purpose: describe a chat reply and a saved conversation.
+// * Added in 06.09: mirrors ChatAnswer and ChatResponse in backend/app/chatbot_schemas.py.
 import type { InvestigationResponse } from "./orders";
 import type { ProcedureSource } from "./explanation";
 

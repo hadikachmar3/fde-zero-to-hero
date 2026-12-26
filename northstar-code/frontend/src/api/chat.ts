@@ -1,4 +1,4 @@
-// Purpose: send one message and the recent history to FastAPI. API keys stay on the backend.
+// Purpose: send one message and the conversation id to FastAPI, and load a saved chat. API keys stay on the backend.
 // * Added in 06.09.
 import type { ChatResponse, ConversationResponse } from "../types/chat";
 

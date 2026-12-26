@@ -1,3 +1,5 @@
+// Purpose: keep the turns and the request state together.
+// * Added in 06.09.
 import { useEffect, useRef, useState } from "react";
 import { loadChat, sendChat } from "../api/chat";
 import type { ChatTurn } from "../types/chat";
