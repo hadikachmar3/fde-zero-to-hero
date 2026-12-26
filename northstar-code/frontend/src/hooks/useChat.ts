@@ -1,36 +1,49 @@
-// Purpose: keep the turns and the request state together; send only the recent history.
-// * Added in 06.09.
 import { useEffect, useRef, useState } from "react";
-import { sendChat } from "../api/chat";
-import type { ChatMessage, ChatTurn } from "../types/chat";
+import { loadChat, sendChat } from "../api/chat";
+import type { ChatTurn } from "../types/chat";
+
 
 interface ChatState {
+  // * Added in 06.11: null means the next message starts a new conversation.
+  conversationId: string | null;
   turns: ChatTurn[];
   pending: string | null;
   loading: boolean;
   error: string | null;
 }
+// * Added in 06.11: one empty chat, used everywhere below.
+const emptyChat: ChatState = { conversationId: null, turns: [], pending: null, loading: false, error: null };
+
 export function useChat(orderId: string | null, lineNo: number | null) {
-  const [state, setState] = useState<ChatState>({ turns: [], pending: null, loading: false, error: null });
+  const [state, setState] = useState<ChatState>(emptyChat);
   const controller = useRef<AbortController | null>(null);
-  useEffect(() => () => controller.current?.abort(), []);
+  // * Added in 06.11: show the saved conversation when a line opens, also after a refresh.
+  useEffect(() => {
+    if (!orderId || lineNo === null) return;
+    const request = new AbortController();
+    controller.current = request;
+    setState({ ...emptyChat, loading: true });
+    loadChat(orderId, lineNo, request.signal)
+      .then((saved) => {
+        if (!request.signal.aborted) setState({ ...emptyChat, conversationId: saved.conversation_id, turns: saved.turns });
+      })
+      .catch((error: unknown) => {
+        if (!request.signal.aborted) setState({ ...emptyChat,
+          error: error instanceof Error ? error.message : "Cannot load the saved chat." });
+      });
+    return () => controller.current?.abort();
+  }, [orderId, lineNo]);
 
   async function send(question: string): Promise<boolean> {
     if (!orderId || lineNo === null || state.loading) return false;
-    // * The last 4 turns become 8 messages: whole exchanges, never half of one (T19).
-    const history: ChatMessage[] = state.turns.slice(-4).flatMap(({ question, reply }) => [
-      { role: "user" as const, content: question },
-      { role: "assistant" as const,
-        content: [reply.answer.summary, ...reply.answer.next_steps].join("\n").slice(0, 2000) },
-    ]);
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
     setState((current) => ({ ...current, loading: true, pending: question, error: null }));
     try {
-      const reply = await sendChat(orderId, lineNo, question, history, request.signal);
+      const reply = await sendChat(orderId, lineNo, question, state.conversationId, request.signal);
       if (request.signal.aborted) return false;
-      setState((current) => ({ turns: [...current.turns, { question, reply }],
+      setState((current) => ({ conversationId: reply.conversation_id, turns: [...current.turns, { question, reply }],
         loading: false, pending: null, error: null }));
       return true;
     } catch (error: unknown) {
@@ -41,7 +54,7 @@ export function useChat(orderId: string | null, lineNo: number | null) {
   }
   function reset() {
     controller.current?.abort();
-    setState({ turns: [], pending: null, loading: false, error: null });
+    setState(emptyChat); // The old conversation stays saved in PostgreSQL.
   }
   return { ...state, send, reset };
 }
