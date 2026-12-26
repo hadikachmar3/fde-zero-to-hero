@@ -8,9 +8,9 @@ from langchain_core.tools import InjectedToolArg, tool
 
 from app.assistant import ask_model, chat_model
 from app.config import get_settings
-from app.db import fetch_transfer, save_transfer
+from app.db import decide_transfer, fetch_transfer, save_transfer
 from app.schemas import InvestigationResponse
-from app.services import investigate_other_warehouses
+from app.services import investigate_order_line, investigate_other_warehouses
 from app.transfer_schemas import TransferProposal
 
 
@@ -97,4 +97,21 @@ def use_transfer_tool(finding: InvestigationResponse, question: str, history: li
 def get_transfer(proposal_id: UUID) -> TransferProposal | None:
     """Read one saved proposal, with its status right now."""
     row = fetch_transfer(get_settings(), proposal_id)
+    return TransferProposal(**row) if row else None
+
+
+# * Added in 07.02: a person decides. This is not a tool, so the model can't call it.
+def decide(proposal: TransferProposal, decision: str) -> TransferProposal | None:
+    """Save the decision. None: somebody already decided."""
+    status, reason = "rejected", None
+    if decision == "approve":
+        # * The stock can change after the proposal, so Python checks it again.
+        finding = investigate_order_line(proposal.order_id, proposal.line_no)
+        if finding is None:
+            reason = "This order line isn't open anymore."
+        else:
+            reason = transfer_problem(finding, proposal.from_warehouse, proposal.quantity)
+        status = "blocked" if reason else "approved"
+
+    row = decide_transfer(get_settings(), proposal.id, status, reason)
     return TransferProposal(**row) if row else None

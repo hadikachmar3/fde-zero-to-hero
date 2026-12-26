@@ -225,3 +225,20 @@ def fetch_transfer(settings: Settings, proposal_id: UUID) -> dict | None:
     ):
         cursor.execute("SELECT * FROM transfers WHERE id = %s", (proposal_id,))
         return cursor.fetchone()
+
+
+# * Added in 07.02: save the decision, but only if nobody decided before.
+def decide_transfer(settings: Settings, proposal_id: UUID, status: str, reason: str | None) -> dict | None:
+    """Return the updated proposal, or None if it isn't pending anymore."""
+    query = """
+        UPDATE transfers
+        SET status = %s, reason = %s, decided_at = now()
+        WHERE id = %s AND status = 'pending'
+        RETURNING *
+    """
+    with (
+        connect(settings) as connection,
+        connection.cursor(row_factory=dict_row) as cursor,
+    ):
+        cursor.execute(query, (status, reason, proposal_id))
+        return cursor.fetchone()

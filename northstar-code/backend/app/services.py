@@ -110,8 +110,9 @@ def list_open_order_lines(limit: int, offset: int) -> OrderLineListResponse:
     return OrderLineListResponse(
         items=items, total=len(rows), limit=limit, offset=offset, evaluated_at=evaluated_at,
     )
-
-
+    
+    
+    
 # * Added in 07.01: the same rules, with the stock of the other warehouses.
 def investigate_other_warehouses(order_id: str, line_no: int) -> list[InvestigationResponse]:
     """Return one finding per other warehouse that has this product."""

@@ -67,6 +67,7 @@ answer_prompt = ChatPromptTemplate.from_messages(
                 "True for a greeting: greet back and offer help with this order line, without next steps. "
                 "True when the employee asks what you discussed before: name the topics of all the earlier messages in this chat, without next steps. "
                 "Say that this is the start of the conversation only if there are no earlier messages. "
+                "True when the employee approves or rejects a transfer: say that you can't do that in the chat, and that the operations lead decides with the buttons on the proposal. "
                 "False for everything else, for example general knowledge, or a price that isn't in the procedures."
             ),
         ),

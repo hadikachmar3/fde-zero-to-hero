@@ -31,8 +31,8 @@ from app.schemas import (
 )
 
 # * Added in 07.01: the proposed stock transfers.
-from app.transfer_schemas import TransferProposal
-from app.transfers import get_transfer
+from app.transfer_schemas import TransferDecision, TransferProposal
+from app.transfers import decide, get_transfer
 
 logger = logging.getLogger(__name__)
 
@@ -218,9 +218,10 @@ def get_conversation(
         return latest_conversation(order_id, line_no)
     except psycopg.Error:
         raise HTTPException(503, detail="Chat data is unavailable.") from None
-
-
-# * Added in 07.01: one proposed transfer, with its status right now.
+    
+    
+    
+    # * Added in 07.01: one proposed transfer, with its status right now.
 @router.get(
     "/v1/transfers/{proposal_id}",
     tags=["Transfers"],
@@ -237,3 +238,28 @@ def read_transfer(proposal_id: UUID) -> TransferProposal:
     if proposal is None:
         raise HTTPException(404, detail="Proposal not found.")
     return proposal
+
+
+
+# * Added in 07.02: the button. Only this endpoint can approve.
+@router.post(
+    "/v1/transfers/{proposal_id}/decision",
+    tags=["Transfers"],
+    response_model=TransferProposal,
+    responses={404: {"description": "No such proposal"},
+               409: {"description": "Already decided"},
+               503: {"description": "Transfer data unavailable"}},
+)
+def decide_on_transfer(proposal_id: UUID, request: TransferDecision) -> TransferProposal:
+    """Approve or reject one proposal. The real stock doesn't change: this is a simulation."""
+    try:
+        proposal = get_transfer(proposal_id)
+        if proposal is None:
+            raise HTTPException(404, detail="Proposal not found.")
+        decided = decide(proposal, request.decision)
+    except psycopg.Error:
+        raise HTTPException(503, detail="Transfer data is unavailable.") from None
+    if decided is None:
+        raise HTTPException(409, detail="Somebody already decided on this proposal.")
+    return decided
+

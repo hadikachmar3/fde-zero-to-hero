@@ -20,3 +20,7 @@ class TransferProposal(BaseModel):
     reason: str | None  # Why Python blocked it.
     created_at: datetime
     decided_at: datetime | None  # None: nobody decided yet.
+
+# * Added in 07.02: what a person sends with the button.
+class TransferDecision(BaseModel):
+    decision: Literal["approve", "reject"]
