@@ -12,6 +12,7 @@ from app.chatbot_schemas import ChatAnswer, ChatMessage, ChatResponse
 from app.config import get_settings
 from app.knowledge import search_procedures
 from app.schemas import InvestigationResponse
+from app.transfers import use_transfer_tool
 
 
 # * Added in 06.08: the conversation from the browser, as LangChain messages (05.05).
@@ -87,6 +88,22 @@ def answer_chat(
     """One chat turn: rewrite the follow-up, search again, answer from fresh facts."""
     messages = history_messages(history)
     model = chat_model()
+
+    # * Added in 07.01: a line that is short can get units from another warehouse.
+    if finding.state == "shortage":
+        transfer = use_transfer_tool(finding, question, messages)
+        if transfer:
+            return ChatResponse(
+                conversation_id=conversation_id,
+                answer=ChatAnswer(
+                    summary=transfer["message"], next_steps=[], can_answer=True
+                ),
+                sources=[],
+                retrieval_question="",
+                finding=finding,
+                model=get_settings().llm_model,
+                proposal_id=transfer["proposal_id"],
+            )
 
     # * 1 · Rewrite every question (05.11D), with the history for follow-ups (05.12).
     rewrite_chain = rewrite_prompt | model | StrOutputParser()

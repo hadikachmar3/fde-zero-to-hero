@@ -38,6 +38,7 @@ class ChatResponse(BaseModel):
     retrieval_question: str  # What we searched for, after the rewrite.
     finding: InvestigationResponse  # The stock facts read again for this reply.
     model: str
+    proposal_id: UUID | None = None
     
     
 # * Added in 06.10: one saved exchange, and the conversation it belongs to.

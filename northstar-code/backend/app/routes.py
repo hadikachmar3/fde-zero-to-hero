@@ -3,6 +3,7 @@ Define request parameters and responses here; delegate application work to servi
 
 import logging
 from typing import Annotated
+from uuid import UUID
 
 import psycopg
 from fastapi import APIRouter, HTTPException, Path, Query
@@ -28,6 +29,10 @@ from app.schemas import (
     OrderLineListResponse,
     ProcedureSource,
 )
+
+# * Added in 07.01: the proposed stock transfers.
+from app.transfer_schemas import TransferProposal
+from app.transfers import get_transfer
 
 logger = logging.getLogger(__name__)
 
@@ -213,3 +218,22 @@ def get_conversation(
         return latest_conversation(order_id, line_no)
     except psycopg.Error:
         raise HTTPException(503, detail="Chat data is unavailable.") from None
+
+
+# * Added in 07.01: one proposed transfer, with its status right now.
+@router.get(
+    "/v1/transfers/{proposal_id}",
+    tags=["Transfers"],
+    response_model=TransferProposal,
+    responses={404: {"description": "No such proposal"},
+               503: {"description": "Transfer data unavailable"}},
+)
+def read_transfer(proposal_id: UUID) -> TransferProposal:
+    """Return one proposal."""
+    try:
+        proposal = get_transfer(proposal_id)
+    except psycopg.Error:
+        raise HTTPException(503, detail="Transfer data is unavailable.") from None
+    if proposal is None:
+        raise HTTPException(404, detail="Proposal not found.")
+    return proposal

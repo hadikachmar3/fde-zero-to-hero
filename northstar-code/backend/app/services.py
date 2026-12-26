@@ -12,7 +12,7 @@ import psycopg
 
 # Local modules provide settings, database reads, and the API response models.
 from app.config import get_settings
-from app.db import check_database, fetch_open_order_lines, fetch_order_line
+from app.db import check_database, fetch_open_order_lines, fetch_order_line, fetch_other_warehouses
 from app.schemas import InvestigationResponse, OrderLineListResponse
 
 logger = logging.getLogger(__name__)
@@ -110,3 +110,12 @@ def list_open_order_lines(limit: int, offset: int) -> OrderLineListResponse:
     return OrderLineListResponse(
         items=items, total=len(rows), limit=limit, offset=offset, evaluated_at=evaluated_at,
     )
+
+
+# * Added in 07.01: the same rules, with the stock of the other warehouses.
+def investigate_other_warehouses(order_id: str, line_no: int) -> list[InvestigationResponse]:
+    """Return one finding per other warehouse that has this product."""
+    settings = get_settings()
+    evaluated_at = settings.demo_evaluated_at or datetime.now(UTC)
+    rows = fetch_other_warehouses(settings, order_id, line_no)
+    return [evaluate_order_line(row, evaluated_at) for row in rows]

@@ -10,6 +10,7 @@ from psycopg.rows import dict_row
 
 # Local config.py: Settings defines the typed configuration object.
 from app.config import Settings
+from app.schemas import InvestigationResponse
 
 
 def connect(settings: Settings) -> psycopg.Connection:
@@ -172,3 +173,55 @@ def fetch_latest_conversation_id(settings: Settings, order_id: str, line_no: int
     with connect(settings) as connection:
         row = connection.execute(query, (order_id, line_no)).fetchone()
         return row[0] if row else None
+
+
+# * Added in 07.01: the same line, with the stock of the other warehouses.
+def fetch_other_warehouses(settings: Settings, order_id: str, line_no: int) -> list[dict]:
+    """Return one row per other warehouse that has this product (same columns as fetch_order_line)."""
+    query = """
+        SELECT
+            l.order_id, l.line_no, l.sku, i.warehouse_id, l.requested_qty,
+            o.order_as_of,
+            i.sku AS stock_sku, i.on_hand, i.reserved, i.stock_as_of, i.data_issues
+        FROM order_lines AS l
+        JOIN orders AS o
+            ON o.order_id = l.order_id
+        JOIN inventory_records AS i
+            ON i.sku = l.sku
+            AND i.warehouse_id <> l.warehouse_id
+        WHERE o.status = 'open'
+            AND l.order_id = %s
+            AND l.line_no = %s
+        ORDER BY i.warehouse_id
+    """
+    with (
+        connect(settings) as connection,
+        connection.cursor(row_factory=dict_row) as cursor,
+    ):
+        cursor.execute(query, (order_id, line_no))
+        return cursor.fetchall()
+
+
+# * Added in 07.01: save a proposal. Its status starts as 'pending'.
+def save_transfer(
+    settings: Settings, proposal_id: UUID, finding: InvestigationResponse, from_warehouse: str, quantity: int,
+) -> None:
+    query = """
+        INSERT INTO transfers (id, order_id, line_no, sku, from_warehouse, to_warehouse, quantity)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+    """
+    with connect(settings) as connection:
+        connection.execute(
+            query,
+            (proposal_id, finding.order_id, finding.line_no, finding.sku, from_warehouse, finding.warehouse_id, quantity),
+        )
+
+
+# * Added in 07.01: read one proposal, or None.
+def fetch_transfer(settings: Settings, proposal_id: UUID) -> dict | None:
+    with (
+        connect(settings) as connection,
+        connection.cursor(row_factory=dict_row) as cursor,
+    ):
+        cursor.execute("SELECT * FROM transfers WHERE id = %s", (proposal_id,))
+        return cursor.fetchone()
