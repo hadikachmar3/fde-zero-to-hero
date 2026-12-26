@@ -14,7 +14,10 @@ from app.assistant import explain_finding
 from app.chatbot import answer_chat
 
 # * Added in 06.08: the chatbot has its own objects and its own file.
-from app.chatbot_schemas import ChatRequest, ChatResponse
+from app.chatbot_schemas import ChatRequest, ChatResponse, ConversationResponse
+
+# * Added in 06.10: the chat now goes through conversations.py, which saves it.
+from app.conversations import chat, latest_conversation
 from app.errors import ModelUnavailable, SearchUnavailable
 
 # * Added in 06.05: the procedure search on its own, to check it in Swagger.
@@ -179,7 +182,10 @@ def chat_order_line(
         raise HTTPException(404, detail="Open order line not found.")
 
     try:
-        return answer_chat(finding, request.question, request.history)
+        reply = chat(finding, request)
+        if reply is None:
+            raise HTTPException(404, detail="Conversation not found for this line.")
+        return reply
     except psycopg.Error:
         raise HTTPException(503, detail="Procedure data is unavailable.") from None
     except OutputParserException:
@@ -191,3 +197,20 @@ def chat_order_line(
     except ModelUnavailable:
         logger.exception("The model failed")
         raise HTTPException(503, detail="The model is unavailable. Check Ollama and LLM_MODEL in .env.") from None
+
+# * Added in 06.10: the saved conversation, to show it again after a refresh.
+@router.get(
+    "/v1/orders/{order_id}/lines/{line_no}/chat",
+    tags=["AI assistance"],
+    response_model=ConversationResponse,
+    responses={503: {"description": "Chat data unavailable"}},
+)
+def get_conversation(
+    order_id: str,
+    line_no: Annotated[int, Path(ge=1)],
+) -> ConversationResponse:
+    """Return the newest conversation about this line. No turns if there is none yet."""
+    try:
+        return latest_conversation(order_id, line_no)
+    except psycopg.Error:
+        raise HTTPException(503, detail="Chat data is unavailable.") from None

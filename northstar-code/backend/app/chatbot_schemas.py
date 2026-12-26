@@ -1,6 +1,7 @@
 """The objects of the chatbot: what the browser sends, what the model returns, what we send back."""
 
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -17,20 +18,7 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question: str = Field(min_length=1, max_length=500)
-    # At most the last 4 exchanges (T19: a sliding window keeps the prompt small).
-    history: list[ChatMessage] = Field(default_factory=list, max_length=8)
-
-    @field_validator("history")
-    @classmethod
-    def complete_exchanges(cls, history: list[ChatMessage]) -> list[ChatMessage]:
-        """Keep whole exchanges: user, assistant, user, assistant..."""
-        for index, message in enumerate(history):
-            expected = "user" if index % 2 == 0 else "assistant"
-            if message.role != expected:
-                raise ValueError("History must alternate user then assistant.")
-        if len(history) % 2:
-            raise ValueError("History must end with an assistant message.")
-        return history
+    conversation_id: UUID | None = None
 
 # * Added in 06.08: the model also tells us if the procedures answer the question.
 class ChatAnswer(BaseModel):
@@ -44,8 +32,20 @@ class ChatAnswer(BaseModel):
 
 # * Added in 06.08: everything the chat panel shows for one reply.
 class ChatResponse(BaseModel):
+    conversation_id: UUID
     answer: ChatAnswer
     sources: list[ProcedureSource]
     retrieval_question: str  # What we searched for, after the rewrite.
     finding: InvestigationResponse  # The stock facts read again for this reply.
     model: str
+    
+    
+# * Added in 06.10: one saved exchange, and the conversation it belongs to.
+class ChatTurn(BaseModel):
+    question: str
+    reply: ChatResponse
+
+
+class ConversationResponse(BaseModel):
+    conversation_id: UUID | None  # None: this line has no conversation yet.
+    turns: list[ChatTurn]

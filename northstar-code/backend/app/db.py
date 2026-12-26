@@ -3,6 +3,8 @@ Routes and services ask this module for data instead of opening connections them
 
 # Psycopg 3 is the Python driver for PostgreSQL: it opens connections, executes SQL, and reports
 # database errors.
+from uuid import UUID
+
 import psycopg
 from psycopg.rows import dict_row
 
@@ -124,3 +126,49 @@ def replace_procedure_chunks(settings: Settings, rows: list[tuple[str, str, str]
             "INSERT INTO procedure_chunks (source, content, embedding) VALUES (%s, %s, %s::vector)",
             rows,
         )
+        
+
+# * Added in 06.10: save one question with its reply.
+def save_chat_turn(
+    settings: Settings, conversation_id: UUID, order_id: str, line_no: int, question: str, reply_json: str,
+) -> None:
+    """Save one exchange. The first one also creates its conversation, in the same transaction."""
+    with connect(settings) as connection:
+        connection.execute(
+            "INSERT INTO conversations (id, order_id, line_no) VALUES (%s, %s, %s) ON CONFLICT (id) DO NOTHING",
+            (conversation_id, order_id, line_no),
+        )
+        connection.execute(
+            "INSERT INTO chat_turns (conversation_id, question, reply) VALUES (%s, %s, %s::jsonb)",
+            (conversation_id, question, reply_json),
+        )
+
+
+# * Added in 06.10: read a conversation's questions and replies.
+def fetch_chat_turns(settings: Settings, conversation_id: UUID, order_id: str, line_no: int) -> list[dict]:
+    """Return the exchanges in order. Empty if the conversation doesn't belong to this line."""
+    query = """
+        SELECT t.question, t.reply
+        FROM chat_turns AS t
+        JOIN conversations AS c ON c.id = t.conversation_id
+        WHERE c.id = %s AND c.order_id = %s AND c.line_no = %s
+        ORDER BY t.id
+    """
+    with (
+        connect(settings) as connection,
+        connection.cursor(row_factory=dict_row) as cursor,
+    ):
+        cursor.execute(query, (conversation_id, order_id, line_no))
+        return cursor.fetchall()
+
+# * Added in 06.10: the newest conversation about one order line, or None.
+def fetch_latest_conversation_id(settings: Settings, order_id: str, line_no: int) -> UUID | None:
+    query = """
+        SELECT id FROM conversations
+        WHERE order_id = %s AND line_no = %s
+        ORDER BY created_at DESC
+        LIMIT 1
+    """
+    with connect(settings) as connection:
+        row = connection.execute(query, (order_id, line_no)).fetchone()
+        return row[0] if row else None
