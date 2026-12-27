@@ -8,8 +8,7 @@ import logging
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-# Local access.py: the password of the online app.
-# Local access.py: the password of the online app.
+# Local modules: the password check, and the settings for CORS.
 from app.access import check_password
 from app.config import get_settings
 
