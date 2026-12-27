@@ -13,23 +13,12 @@ from app.schemas import AiExplanationResponse, InvestigationResponse, SuggestedN
 def chat_model():
     """Create the model from .env, with the settings of each provider (05.07B)."""
     settings = get_settings()
-    if settings.llm_provider == "ollama":
-        return init_chat_model(
-            settings.llm_model,
-            model_provider="ollama",
-            # timeout=60,
-            client_kwargs={"timeout": 60},
-            temperature=0,
-            num_predict=500,
-            reasoning=False,
-            
-        )
     return init_chat_model(
         settings.llm_model,
         model_provider=settings.llm_provider,
         timeout=60,
         max_tokens=1000,
-        api_key=settings.anthropic_api_key,
+        api_key=settings.google_api_key,
     )
 
 prompt = ChatPromptTemplate.from_messages(
