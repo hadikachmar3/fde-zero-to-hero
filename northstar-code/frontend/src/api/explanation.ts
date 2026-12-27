@@ -1,8 +1,9 @@
 import type { AiExplanationResponse } from "../types/explanation";
+import { callApi } from "./client";
 
 export async function explainLine(orderId: string, lineNo: number, signal: AbortSignal): Promise<AiExplanationResponse> {
   // * Added in 06.02: POST asks for a new answer. No stock is changed.
-  const response = await fetch(`/api/v1/orders/${encodeURIComponent(orderId)}/lines/${lineNo}/explanation`, {
+  const response = await callApi(`/api/v1/orders/${encodeURIComponent(orderId)}/lines/${lineNo}/explanation`, {
     method: "POST",
     signal,
   });

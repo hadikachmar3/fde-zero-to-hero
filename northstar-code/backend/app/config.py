@@ -41,7 +41,8 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     google_api_key: SecretStr | None = None
     app_password: SecretStr | None = None
-
+    frontend_url: str = "http://localhost:5173"
+    
 # Reuse loaded settings; restart Python after changing .env.
 @lru_cache
 def get_settings() -> Settings:

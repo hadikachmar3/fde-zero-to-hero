@@ -6,9 +6,12 @@ import logging
 
 # FastAPI: FastAPI creates the web app; Depends runs a function before the endpoints.
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 # Local access.py: the password of the online app.
+# Local access.py: the password of the online app.
 from app.access import check_password
+from app.config import get_settings
 
 # Local docs.py: the dark Swagger page.
 from app.docs import add_dark_docs
@@ -26,6 +29,14 @@ app = FastAPI(
     # Turn off FastAPI's light /docs page; add_dark_docs serves a dark one instead.
     docs_url=None,
     dependencies=[Depends(check_password)],
+)
+
+# * Added in 08.04: online, the React page has another address, so the browser asks us first if that's OK.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[get_settings().frontend_url],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
