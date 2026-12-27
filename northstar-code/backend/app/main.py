@@ -4,7 +4,6 @@ Register its routes and configure shared application behavior such as logging.""
 # Python standard library: logging writes application messages to the terminal.
 import logging
 
-# FastAPI: FastAPI creates the web app.
 # FastAPI: FastAPI creates the web app; Depends runs a function before the endpoints.
 from fastapi import Depends, FastAPI
 
