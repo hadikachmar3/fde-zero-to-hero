@@ -39,3 +39,6 @@ pnpm-lock.yaml
 
 # TypeScript build info, made by tsc on each computer
 *.tsbuildinfo
+
+# Firebase deploy cache
+.firebase/
