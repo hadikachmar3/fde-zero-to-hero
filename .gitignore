@@ -36,3 +36,6 @@ desktop.ini
 
 # The course installs with npm (package-lock.json); a pnpm lock from a local install stays out.
 pnpm-lock.yaml
+
+# TypeScript build info, made by tsc on each computer
+*.tsbuildinfo
